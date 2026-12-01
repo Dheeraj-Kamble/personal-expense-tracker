@@ -2,6 +2,8 @@
 
 A responsive expense management dashboard built with Flask, SQLite, and vanilla JavaScript. Add and categorize purchases, filter by month, review spending analytics, and remove entries. Data remains in a local SQLite database between runs.
 
+![Spendwise dashboard preview](screenshots/dashboard-preview.svg)
+
 ## Features
 
 - Record expenses with a description, amount, category, date, and optional note.
@@ -36,20 +38,28 @@ python app.py
 
 Open http://127.0.0.1:5000. The SQLite database (`expenses.db`) is created automatically on first launch. Set `EXPENSE_TRACKER_DB` to use a different database path. For deployment, set a strong `SECRET_KEY`; set `FLASK_DEBUG=1` only for local development.
 
+To populate the dashboard with fictional portfolio data, run `python seed_demo.py` before starting Flask. The script only seeds an empty database and never overwrites existing expenses.
+
 ## Verify
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
+## Demo data
+
+`seed_demo.py` adds fictional food, travel, shopping, bills, health, and entertainment entries for the current and previous month.
+
 ## Project structure
 
 ```text
 app.py                 Flask routes, validation, and SQLite access
+seed_demo.py           Optional fictional portfolio data
 templates/index.html   Dashboard and expense form
 static/styles.css      Responsive visual design
 static/app.js          Chart rendering and interface interactions
 tests/test_app.py      Isolated database and route tests
+screenshots/           Dashboard preview visual
 ```
 
 ## Resume entry
