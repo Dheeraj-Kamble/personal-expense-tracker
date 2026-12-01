@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fa">
+  <meta name="description" content="A clear, private dashboard for tracking monthly spending.">
+  <title>Spendwise — Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-icon" aria-hidden="true">s</span><span>spendwise<span class="brand-period">.</span></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav-link active" href="{{ url_for('dashboard') }}"><span class="nav-icon">◫</span> Overview</a>
+      <a class="nav-link" href="#transactions"><span class="nav-icon">↗</span> Transactions</a>
+      <a class="nav-link" href="#analytics"><span class="nav-icon">▥</span> Analytics</a>
+      <div class="sidebar-bottom"><div class="privacy-card"><span class="privacy-icon">◈</span><div><strong>Your money, your data</strong><span>Private and stored locally</span></div></div><div class="profile"><div class="avatar">Y</div><div class="profile-copy"><strong>Your workspace</strong><span>Personal account</span></div><span class="profile-menu">···</span></div></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong>Overview</strong></div><div class="top-actions"><span class="today-label"><span class="live-dot"></span> Personal dashboard</span><button class="avatar top-avatar" aria-label="Account">Y</button></div></header>
+      <div class="page-wrap">
+        {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack" role="status">{% for kind, message in messages %}<div class="flash {{ kind }}">{{ message }}<button type="button" class="flash-close" aria-label="Dismiss">×</button></div>{% endfor %}</div>{% endif %}{% endwith %}
+        <section class="page-heading"><div><div class="eyebrow"><span></span> YOUR FINANCES, AT A GLANCE</div><h1>Good day. <span>Here’s your overview.</span></h1><p>A clear picture of where your money goes.</p></div><form class="month-picker" method="get" action="{{ url_for('dashboard') }}"><label for="month">VIEW MONTH</label><input id="month" type="month" name="month" value="{{ month }}" onchange="this.form.submit()"><span class="calendar-icon" aria-hidden="true">▦</span></form></section>
+
+        <section class="stats-grid" aria-label="Monthly summary">
+          <article class="stat-card total-card"><div class="stat-top"><span class="stat-label">TOTAL SPENT</span><span class="stat-icon purple-icon">↗</span></div><div class="stat-value"><span class="currency">₹</span>{{ '%.2f'|format(total / 100) }}</div><div class="stat-foot">{% if delta is not none %}<span class="trend {% if delta <= 0 %}good{% else %}warning{% endif %}">{{ '↓' if delta <= 0 else '↑' }} {{ delta|abs }}%</span><span>vs. last month</span>{% else %}<span class="trend neutral">—</span><span>no previous month data</span>{% endif %}</div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-label">TRANSACTIONS</span><span class="stat-icon mint-icon">↔</span></div><div class="stat-value">{{ count }}<span class="value-unit">entries</span></div><div class="stat-foot"><span class="foot-muted">Recorded this month</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-label">AVERAGE EXPENSE</span><span class="stat-icon peach-icon">⌁</span></div><div class="stat-value"><span class="currency">₹</span>{{ '%.2f'|format(average / 100) }}</div><div class="stat-foot"><span class="foot-muted">Per transaction this month</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-label">TOP CATEGORY</span><span class="stat-icon blue-icon">✳</span></div><div class="stat-value category-value">{{ categories[0].name if categories else '—' }}</div><div class="stat-foot"><span class="foot-muted">{{ categories[0].share if categories else 0 }}% of monthly spending</span></div></article>
+        </section>
+
+        <section class="analytics-grid" id="analytics" aria-label="Spending analytics">
+          <article class="panel spending-panel"><div class="panel-heading"><div><h2>Spending activity</h2><p>Your daily spending throughout the month</p></div><span class="panel-period">{{ month }}</span></div>
+            {% if day_rows %}<div class="chart-summary"><strong>₹{{ '%.2f'|format(total / 100) }}</strong><span>total this month</span></div><div class="bar-chart" role="img" aria-label="Daily spending chart" data-days='{{ day_rows|tojson }}'><div class="chart-y-labels"><span>₹{{ '%.0f'|format(total / 100) }}</span><span>₹{{ '%.0f'|format(total / 200) }}</span><span>₹0</span></div><div class="chart-area"><div class="chart-gridlines"><i></i><i></i><i></i></div><div class="chart-bars">{% for row in day_rows %}<div class="chart-column" tabindex="0" data-value="{{ row.total }}" data-day="{{ row.day }}"><span class="bar-tooltip"></span><div class="bar" style="height: 10%"></div><span class="bar-label">{{ row.day }}</span></div>{% endfor %}</div></div></div><div class="chart-legend"><span><i></i> Daily expenses</span><span>{{ day_rows|length }} active days</span></div>{% else %}<div class="empty-chart"><div class="empty-illustration">↗</div><strong>Your spending story starts here</strong><span>Add an expense to see your daily activity.</span></div>{% endif %}
+          </article>
+          <article class="panel category-panel"><div class="panel-heading"><div><h2>By category</h2><p>Where your money is going</p></div><span class="more-button" aria-hidden="true">···</span></div>
+            {% if categories %}<div class="donut-wrap"><div class="donut-chart" role="img" aria-label="Spending by category" data-categories='{{ categories|tojson }}'><div class="donut-center"><span>TOTAL SPENT</span><strong>₹{{ '%.0f'|format(total / 100) }}</strong></div></div></div><div class="category-legend">{% for item in categories %}<div class="legend-row"><span class="legend-name"><i class="legend-dot color-{{ loop.index0 % 6 }}"></i>{{ item.name }}</span><span class="legend-amount">₹{{ '%.2f'|format(item.total / 100) }} <small>{{ item.share }}%</small></span></div>{% endfor %}</div>{% else %}<div class="empty-category"><div class="empty-illustration">◷</div><strong>No categories yet</strong><span>Your breakdown appears after your first expense.</span></div>{% endif %}
+          </article>
+        </section>
+
+        <section class="panel transactions-panel" id="transactions"><div class="transactions-heading"><div><h2>Recent transactions</h2><p>Your expenses for {{ month }}</p></div><button class="primary-button" type="button" id="open-modal"><span>＋</span> Add expense</button></div>
+          {% if expenses %}<div class="table-wrap"><table><thead><tr><th>DESCRIPTION</th><th>CATEGORY</th><th>DATE</th><th>AMOUNT</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>{% for expense in expenses %}<tr><td><div class="expense-description"><span class="expense-icon category-icon-{{ expense.category|lower }}">{% if expense.category == 'Food' %}⌁{% elif expense.category == 'Travel' %}↗{% elif expense.category == 'Shopping' %}◇{% elif expense.category == 'Bills' %}▤{% elif expense.category == 'Health' %}＋{% elif expense.category == 'Entertainment' %}♪{% else %}◈{% endif %}</span><span><strong>{{ expense.title }}</strong>{% if expense.notes %}<small>{{ expense.notes }}</small>{% endif %}</span></div></td><td><span class="category-pill"><i class="category-dot color-{{ loop.index0 % 6 }}"></i>{{ expense.category }}</span></td><td class="date-cell">{{ expense.spent_on|datetimeformat }}</td><td class="amount-cell">− ₹{{ '%.2f'|format(expense.amount_cents / 100) }}</td><td><form method="post" action="{{ url_for('delete_expense', expense_id=expense.id) }}" onsubmit="return confirm('Delete this expense?')"><button class="delete-button" type="submit" aria-label="Delete {{ expense.title }}" title="Delete expense">×</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-transactions"><div class="empty-illustration">＋</div><strong>Nothing to see just yet</strong><span>Add your first expense to start tracking this month.</span><button class="text-button" type="button" data-open-modal>Add your first expense <span>→</span></button></div>{% endif %}
+          <div class="table-footer"><span>Showing <strong>{{ count }}</strong> {{ 'transaction' if count == 1 else 'transactions' }}</span><a href="#top" class="back-top">Back to top ↑</a></div>
+        </section>
+        <footer class="page-footer"><span>Spendwise <i>·</i> A little more clarity, every day.</span><span>Made for mindful money habits <span class="footer-heart">♥</span></span></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="expense-dialog" class="expense-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><div><span class="dialog-kicker">NEW TRANSACTION</span><h2 id="dialog-title">Add an expense</h2><p>Every little detail helps you see the bigger picture.</p></div><button type="button" class="dialog-close" aria-label="Close">×</button></div><form action="{{ url_for('add_expense') }}" method="post" class="expense-form"><label>Description<input name="title" maxlength="100" placeholder="e.g. Coffee with a friend" required autofocus></label><div class="form-two-col"><label>Amount <span class="label-hint">in ₹</span><div class="amount-input"><span>₹</span><input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></div></label><label>Date<input name="spent_on" type="date" value="{{ today }}" required></label></div><label>Category<select name="category" required>{% for cat in category_names %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}</select></label><label>Note <span class="label-hint">optional</span><input name="notes" maxlength="300" placeholder="A little context, if you like"></label><div class="dialog-actions"><button type="button" class="cancel-button">Cancel</button><button class="primary-button" type="submit">Save expense <span>→</span></button></div></form></dialog>
+</body>
+</html>
